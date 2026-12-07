@@ -1,0 +1,88 @@
+<resources>
+    <string name="app_name">Touch Lock</string>
+    <string name="app_tagline">Kunci Layar Sentuh Instan</string>
+    <string name="logo_description">Logo Touch Lock</string>
+    <string name="app_subtitle">Pengunci Layar Sentuh</string>
+    <string name="app_summary">Cegah sentuhan tak sengaja saat menonton video atau beraktivitas.</string>
+    <string name="hero_hint_ready">Ketuk untuk aktifkan tombol melayang.</string>
+    <string name="hero_hint_active">Tombol melayang aktif. Tekan untuk mengunci layar.</string>
+
+    <string name="section_service">STATUS LAYANAN</string>
+    <string name="section_access">IZIN APLIKASI</string>
+    <string name="section_unlock_method">Metode Buka Kunci</string>
+    <string name="section_additional_unlocks">Opsi Kunci Tambahan</string>
+
+    <string name="unlock_tap_title">Ketuk Tombol Melayang</string>
+    <string name="unlock_tap_desc">Buka kunci dengan sekali ketuk.</string>
+    <string name="unlock_hold_title">Tahan Tombol (1 Detik)</string>
+    <string name="unlock_hold_desc">Tekan tahan untuk mencegah ketukan tidak sengaja.</string>
+    <string name="unlock_triple_title">Ketuk Layar 3 Kali</string>
+    <string name="unlock_triple_desc">Ketuk area layar mana saja 3 kali berturut-turut.</string>
+
+    <string name="extra_volume_up_title">Tombol Volume Atas</string>
+    <string name="extra_volume_up_desc">Buka kunci menggunakan tombol volume atas.</string>
+    <string name="extra_volume_down_title">Tombol Volume Bawah</string>
+    <string name="extra_volume_down_desc">Buka kunci menggunakan tombol volume bawah.</string>
+    <string name="extra_shake_title">Goyang Perangkat</string>
+    <string name="extra_shake_desc">Goyangkan HP 3 kali untuk membuka kunci.</string>
+
+    <string name="permission_overlay">Tampil di atas aplikasi lain</string>
+    <string name="permission_overlay_desc">Diperlukan untuk menampilkan tombol melayang.</string>
+    <string name="permission_volume">Tombol Volume</string>
+    <string name="permission_notifications">Notifikasi</string>
+    <string name="permission_notifications_desc">Menampilkan status dan kontrol cepat di notifikasi.</string>
+    <string name="toast_need_overlay">Aktifkan izin "Tampil di Atas Aplikasi Lain".</string>
+
+    <string name="service_active">Aktif</string>
+    <string name="service_ready">Siap</string>
+    <string name="service_stop">Hentikan Layanan</string>
+    <string name="service_start">Mulai Layanan</string>
+    <string name="service_start_error">Gagal memulai. Periksa izin aplikasi.</string>
+
+    <string name="permission_setup">Konfigurasi</string>
+    <string name="permission_allow">Izinkan</string>
+    <string name="permission_ready">Siap  ✓</string>
+    <string name="permission_action">%1$s  ›</string>
+
+    <string name="accessibility_disclosure_title">Izin Tombol Volume</string>
+    <string name="accessibility_disclosure_message">Touch Lock menggunakan Layanan Aksesibilitas secara khusus untuk mendeteksi penekanan tombol volume saat layar terkunci guna membuka kunci.\n\nKonten layar tidak pernah dibaca dan tidak ada data pribadi yang dikumpulkan atau dikirimkan.</string>
+    <string name="disclosure_cancel">Batal</string>
+    <string name="disclosure_agree">Buka Pengaturan</string>
+    <string name="accessibility_description">Mendeteksi penekanan tombol volume saat Touch Lock aktif untuk membuka kunci. Tidak membaca konten layar.</string>
+    <string name="toast_hold_to_unlock">Tahan tombol untuk membuka kunci</string>
+    <string name="toast_shake_unavailable">Sensor gerak tidak tersedia pada perangkat ini</string>
+
+    <string name="check_on">✓</string>
+    <string name="state_selected">Dipilih</string>
+    <string name="state_not_selected">Tidak dipilih</string>
+    <string name="state_active">Aktif</string>
+    <string name="state_inactive">Nonaktif</string>
+
+    <string name="btn_start">Mulai</string>
+    <string name="btn_stop">Berhenti</string>
+    <string name="btn_hold">Tahan</string>
+    <string name="btn_triple">Ketuk 3×</string>
+    <string name="extra_note_accessibility">Aksesibilitas diperlukan untuk tombol volume. Ketuk untuk atur.</string>
+    <string name="nav_back">Kembali</string>
+
+    <string name="settings_title">Pengaturan</string>
+    <string name="section_theme">TEMA</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="section_language">BAHASA</string>
+    <string name="lang_indonesian">Bahasa Indonesia</string>
+    <string name="lang_english">English</string>
+
+    <string name="notif_channel_name">Touch Lock</string>
+    <string name="notif_title">Touch Lock</string>
+    <string name="notif_ready">Siap. Tekan tombol melayang untuk mengunci layar.</string>
+    <string name="notif_locked_button">Layar terkunci. Ketuk tombol melayang untuk membuka.</string>
+    <string name="notif_locked_hold">Layar terkunci. Tahan tombol melayang untuk membuka.</string>
+    <string name="notif_locked_triple">Layar terkunci. Ketuk layar 3 kali untuk membuka.</string>
+    <string name="notif_action_lock">Kunci sentuhan</string>
+    <string name="notif_action_unlock">Buka kunci</string>
+    <string name="notif_action_stop">Berhenti</string>
+    <string name="notif_overlay_failed">Overlay gagal tampil. Periksa izin overlay.</string>
+    <string name="notif_lock_failed">Gagal mengunci sentuhan. Tidak ada yang terkunci.</string>
+</resources>

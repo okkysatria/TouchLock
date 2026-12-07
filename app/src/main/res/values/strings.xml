@@ -1,22 +1,49 @@
 <resources>
     <string name="app_name">Touch Lock</string>
+    <string name="app_tagline">Instant Touch Lock</string>
     <string name="logo_description">Touch Lock Logo</string>
-    <string name="app_subtitle">Temporary touch lock</string>
-    <string name="app_summary">Keep apps visible while preventing accidental touches.</string>
-    <string name="section_service">SERVICE</string>
-    <string name="section_access">PERMISSIONS</string>
+    <string name="app_subtitle">Touch Screen Locker</string>
+    <string name="app_summary">Prevent accidental screen touches while playing videos or media.</string>
+    <string name="hero_hint_ready">Tap to enable the floating lock button.</string>
+    <string name="hero_hint_active">Floating button is active. Press it to lock the screen.</string>
+
+    <string name="section_service">SERVICE STATUS</string>
+    <string name="section_access">APP PERMISSIONS</string>
+    <string name="section_unlock_method">Unlock Method</string>
+    <string name="section_additional_unlocks">Additional Controls</string>
+
+    <string name="unlock_tap_title">Tap Floating Button</string>
+    <string name="unlock_tap_desc">Single tap on the floating button to unlock.</string>
+    <string name="unlock_hold_title">Hold Floating Button (1s)</string>
+    <string name="unlock_hold_desc">Press and hold for 1 second to prevent accidental taps.</string>
+    <string name="unlock_triple_title">Triple Tap Screen</string>
+    <string name="unlock_triple_desc">Tap anywhere on the screen three times rapidly.</string>
+
+    <string name="extra_volume_up_title">Volume Up Key</string>
+    <string name="extra_volume_up_desc">Press Volume Up key to unlock.</string>
+    <string name="extra_volume_down_title">Volume Down Key</string>
+    <string name="extra_volume_down_desc">Press Volume Down key to unlock.</string>
+    <string name="extra_shake_title">Shake Device</string>
+    <string name="extra_shake_desc">Shake device 3 times firmly to unlock.</string>
+
     <string name="permission_overlay">Display over other apps</string>
+    <string name="permission_overlay_desc">Required to display the floating lock button.</string>
     <string name="permission_volume">Volume Keys</string>
     <string name="permission_notifications">Notifications</string>
+    <string name="permission_notifications_desc">Displays status and quick controls in the notification bar.</string>
+    <string name="toast_need_overlay">Please grant "Display over other apps" permission.</string>
+
     <string name="service_active">Active</string>
     <string name="service_ready">Ready</string>
     <string name="service_stop">Stop Service</string>
     <string name="service_start">Start Service</string>
     <string name="service_start_error">Unable to start. Check permissions.</string>
+
     <string name="permission_setup">Configure</string>
     <string name="permission_allow">Allow</string>
     <string name="permission_ready">Ready  ✓</string>
     <string name="permission_action">%1$s  ›</string>
+
     <string name="accessibility_disclosure_title">Volume Key Permission</string>
     <string name="accessibility_disclosure_message">Touch Lock uses the Accessibility service exclusively to detect volume key presses when the screen is locked to trigger unlocking.\n\nScreen contents are never read and no personal data is collected or transmitted.</string>
     <string name="disclosure_cancel">Cancel</string>
@@ -24,20 +51,38 @@
     <string name="accessibility_description">Detects volume key presses while Touch Lock is active to allow unlocking. Does not read screen content.</string>
     <string name="toast_hold_to_unlock">Hold button to unlock</string>
     <string name="toast_shake_unavailable">Motion sensor unavailable on this device</string>
+
     <string name="check_on">✓</string>
     <string name="state_selected">Selected</string>
     <string name="state_not_selected">Not selected</string>
     <string name="state_active">Active</string>
     <string name="state_inactive">Inactive</string>
+
     <string name="btn_start">Start</string>
     <string name="btn_stop">Stop</string>
     <string name="btn_hold">Hold</string>
     <string name="btn_triple">Tap 3×</string>
     <string name="extra_note_accessibility">Volume keys require Accessibility permission. Tap to configure.</string>
     <string name="nav_back">Back</string>
+
     <string name="settings_title">Settings</string>
     <string name="section_theme">THEME</string>
-    <string name="theme_system">System Default</string>
+    <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="section_language">LANGUAGE</string>
+    <string name="lang_indonesian">Bahasa Indonesia</string>
+    <string name="lang_english">English</string>
+
+    <string name="notif_channel_name">Touch Lock</string>
+    <string name="notif_title">Touch Lock</string>
+    <string name="notif_ready">Ready. Tap the floating button to lock screen.</string>
+    <string name="notif_locked_button">Touch locked. Tap floating button to unlock.</string>
+    <string name="notif_locked_hold">Touch locked. Hold floating button to unlock.</string>
+    <string name="notif_locked_triple">Touch locked. Triple tap screen to unlock.</string>
+    <string name="notif_action_lock">Lock touch</string>
+    <string name="notif_action_unlock">Unlock</string>
+    <string name="notif_action_stop">Stop</string>
+    <string name="notif_overlay_failed">Could not show the overlay. Check the overlay permission.</string>
+    <string name="notif_lock_failed">Could not lock touches. Nothing was locked.</string>
 </resources>

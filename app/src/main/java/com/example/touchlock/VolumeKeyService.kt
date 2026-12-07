@@ -2,6 +2,8 @@ package com.example.touchlock
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
+import android.content.Intent
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import java.lang.ref.WeakReference
@@ -13,18 +15,21 @@ class VolumeKeyService : AccessibilityService() {
         super.onServiceConnected()
         instance = WeakReference(this)
         connected = true
+        consumedKey = 0
         setKeyFiltering(LockService.locked)
     }
 
     fun setKeyFiltering(enabled: Boolean) {
         val info = serviceInfo ?: return
-        val filterFlag = AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
-        info.flags = if (enabled) info.flags or filterFlag else info.flags and filterFlag.inv()
+        val flag = AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+        if (((info.flags and flag) != 0) == enabled) return
+        info.flags = if (enabled) info.flags or flag else info.flags and flag.inv()
         serviceInfo = info
     }
 
-    override fun onUnbind(intent: android.content.Intent?): Boolean {
+    override fun onUnbind(intent: Intent?): Boolean {
         connected = false
+        consumedKey = 0
         if (instance?.get() === this) instance = null
         return super.onUnbind(intent)
     }
@@ -39,13 +44,21 @@ class VolumeKeyService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (!LockService.locked) return false
         val key = event.keyCode
 
-        if (key == KeyEvent.KEYCODE_BACK) {
-            return true
+        if (consumedKey != 0 && key == consumedKey) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                consumedKey = 0
+                setKeyFiltering(LockService.locked)
+                return true
+            }
+            if (event.repeatCount > 0) return true
+            consumedKey = 0
         }
 
+        if (!LockService.locked) return false
+
+        if (key == KeyEvent.KEYCODE_BACK) return true
         if (key != KeyEvent.KEYCODE_VOLUME_UP && key != KeyEvent.KEYCODE_VOLUME_DOWN) return false
 
         val extras = UnlockPrefs.extras(this)
@@ -53,18 +66,9 @@ class VolumeKeyService : AccessibilityService() {
                 (key == KeyEvent.KEYCODE_VOLUME_DOWN && (extras and UnlockPrefs.EXTRA_VOLUME_DOWN) != 0)
         if (!enabled) return false
 
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            if (event.repeatCount == 0) {
-                consumedKey = 0
-                if (!LockService.unlockFromVolumeKey()) return false
-                consumedKey = key
-                return true
-            }
-            return consumedKey == key
-        }
-        if (event.action == KeyEvent.ACTION_UP && consumedKey == key) {
-            consumedKey = 0
-            setKeyFiltering(false)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (!LockService.unlockFromVolumeKey()) return false
+            consumedKey = key
             return true
         }
         return false
@@ -73,9 +77,12 @@ class VolumeKeyService : AccessibilityService() {
     companion object {
         @Volatile var connected = false
         @Volatile private var instance: WeakReference<VolumeKeyService>? = null
-        fun setKeyFiltering(enabled: Boolean) { instance?.get()?.setKeyFiltering(enabled) }
 
-        fun wantsVolumeKeys(context: android.content.Context): Boolean {
+        fun setKeyFiltering(enabled: Boolean) {
+            instance?.get()?.setKeyFiltering(enabled)
+        }
+
+        fun wantsVolumeKeys(context: Context): Boolean {
             val extras = UnlockPrefs.extras(context)
             return (extras and (UnlockPrefs.EXTRA_VOLUME_UP or UnlockPrefs.EXTRA_VOLUME_DOWN)) != 0
         }

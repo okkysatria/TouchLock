@@ -1,23 +1,21 @@
 package com.example.touchlock
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.hardware.Sensor
 import android.hardware.SensorManager
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -26,300 +24,228 @@ import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
-    private lateinit var serviceButton: ImageView
-    private lateinit var serviceLabel: TextView
+    private lateinit var p: Palette
+    private lateinit var ui: UiKit
+
+    private lateinit var haloOuter: View
+    private lateinit var haloInner: View
+    private lateinit var actionButton: TextView
     private lateinit var serviceStatus: TextView
+    private lateinit var statusPill: LinearLayout
     private lateinit var statusDot: View
-    private val unlockRadios = mutableMapOf<Int, View>()
-    private val extraChecks = mutableMapOf<Int, TextView>()
     private lateinit var extraNoteCard: LinearLayout
     private lateinit var extraNoteText: TextView
 
+    private val unlockRadios = mutableMapOf<Int, View>()
+    private val unlockRows = mutableMapOf<Int, View>()
+    private val extraToggles = mutableMapOf<Int, ToggleView>()
+
     private var currentThemePref = -1
-    private var isDark = false
-    private var pageBg = 0
-    private var cardBg = 0
-    private var border = 0
-    private var ink = 0
-    private var muted = 0
-    private var ok = 0
-    private var link = 0
-    private var warnBg = 0
-    private var warnText = 0
-    private val accent = Color.parseColor("#2563EB")
-    private val red = Color.parseColor("#DC2626")
+    private var currentLangPref = ""
+    private var pulse: ObjectAnimator? = null
+    private var renderedOnce = false
 
-    private fun initPalette() {
-        currentThemePref = ThemePrefs.get(this)
-        val sysDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        isDark = when (currentThemePref) {
-            ThemePrefs.LIGHT -> false
-            ThemePrefs.DARK -> true
-            else -> sysDark
-        }
-
-        if (isDark) {
-            pageBg = Color.parseColor("#0F172A")
-            cardBg = Color.parseColor("#1E293B")
-            border = Color.parseColor("#334155")
-            ink = Color.parseColor("#F8FAFC")
-            muted = Color.parseColor("#94A3B8")
-            ok = Color.parseColor("#10B981")
-            link = Color.parseColor("#60A5FA")
-            warnBg = Color.parseColor("#451A03")
-            warnText = Color.parseColor("#FBBF24")
-        } else {
-            pageBg = Color.parseColor("#F8FAFC")
-            cardBg = Color.WHITE
-            border = Color.parseColor("#E2E8F0")
-            ink = Color.parseColor("#0F172A")
-            muted = Color.parseColor("#64748B")
-            ok = Color.parseColor("#059669")
-            link = Color.parseColor("#2563EB")
-            warnBg = Color.parseColor("#FFFBEB")
-            warnText = Color.parseColor("#B45309")
-        }
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LangPrefs.applyLocale(newBase))
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        initPalette()
+        LangPrefs.updateResources(this)
+        currentThemePref = ThemePrefs.get(this)
+        currentLangPref = LangPrefs.get(this)
+        p = Palette.from(this)
+        ui = UiKit(this, p)
 
         val rootScroll = ScrollView(this).apply {
-            setBackgroundColor(pageBg)
+            setBackgroundColor(p.pageBg)
             isFillViewport = true
             clipToPadding = false
         }
-
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(20), dp(20), dp(36))
-            setBackgroundColor(pageBg)
+            setBackgroundColor(p.pageBg)
         }
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, dp(16))
+            setPadding(dp(4), dp(6), 0, dp(18))
         }
-
-        val headerTitle = TextView(this).apply {
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(TextView(this).apply {
             text = getString(R.string.app_name)
-            textSize = 23f
-            setTextColor(ink)
-            setTypeface(null, Typeface.BOLD)
-        }
-        header.addView(headerTitle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-
-        val settingsBtn = ImageView(this).apply {
-            setImageResource(R.drawable.ic_settings)
-            setColorFilter(ink)
-            background = rounded(if (isDark) Color.parseColor("#334155") else Color.parseColor("#E2E8F0"), dp(12))
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
-            }
-            contentDescription = getString(R.string.settings_title)
-        }
-        header.addView(settingsBtn, LinearLayout.LayoutParams(dp(42), dp(42)))
+            textSize = 25f
+            setTextColor(p.ink)
+            typeface = fontBold()
+        })
+        titles.addView(TextView(this).apply {
+            text = getString(R.string.app_tagline)
+            textSize = 13.5f
+            setTextColor(p.muted)
+        })
+        header.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(
+            ui.iconButton(R.drawable.ic_settings, getString(R.string.settings_title)) {
+                startActivity(Intent(this, SettingsActivity::class.java))
+            },
+            LinearLayout.LayoutParams(dp(46), dp(46))
+        )
         page.addView(header)
 
-        val heroCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            background = rounded(cardBg, dp(20), border)
-            setPadding(dp(20), dp(20), dp(20), dp(22))
-        }
+        val hero = ui.card(padDp = 22, radiusDp = 32).apply { gravity = Gravity.CENTER_HORIZONTAL }
 
-        val statusRow = LinearLayout(this).apply {
+        statusPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, 0)
         }
-        statusDot = View(this).apply {
-            background = rounded(ok, dp(4))
-        }
-        statusRow.addView(statusDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { rightMargin = dp(8) })
+        statusDot = View(this)
+        statusPill.addView(statusDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { rightMargin = dp(8) })
         serviceStatus = TextView(this).apply {
-            textSize = 14f
-            setTextColor(ok)
-            setTypeface(null, Typeface.BOLD)
+            textSize = 13f
+            typeface = fontMedium()
         }
-        statusRow.addView(serviceStatus)
-        heroCard.addView(statusRow)
+        statusPill.addView(serviceStatus)
+        hero.addView(statusPill)
 
-        serviceButton = ImageView(this).apply {
+        val stage = FrameLayout(this)
+        haloOuter = View(this)
+        haloInner = View(this)
+        val badge = ImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { toggleService() }
+            background = circleDrawable(p.accent)
+            setPadding(dp(28), dp(28), dp(28), dp(28))
+            setImageResource(R.drawable.ic_touch_lock)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            elevation = dp(4).toFloat()
         }
-        heroCard.addView(serviceButton, LinearLayout.LayoutParams(dp(112), dp(112)).apply {
-            topMargin = dp(18)
-            bottomMargin = dp(14)
+        stage.addView(haloOuter, FrameLayout.LayoutParams(dp(172), dp(172), Gravity.CENTER))
+        stage.addView(haloInner, FrameLayout.LayoutParams(dp(134), dp(134), Gravity.CENTER))
+        stage.addView(badge, FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER))
+        hero.addView(stage, LinearLayout.LayoutParams(dp(172), dp(172)).apply {
+            topMargin = dp(10)
+            bottomMargin = dp(4)
         })
 
-        serviceLabel = TextView(this).apply {
-            textSize = 20f
-            setTextColor(ink)
-            setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER
+        actionButton = ui.pillButton().apply {
+            setOnClickListener { toggleService() }
+            setOnTouchListener { v, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start()
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
+                }
+                false
+            }
         }
-        heroCard.addView(serviceLabel)
-
-        page.addView(heroCard, LinearLayout.LayoutParams(
+        hero.addView(actionButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(56)
+        ).apply { topMargin = dp(16) })
+        page.addView(hero, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(10) })
+        ))
 
-        page.addView(sectionLabel("UNLOCK METHOD"))
-        val unlockCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(cardBg, dp(18), border)
-            setPadding(dp(16), dp(2), dp(16), dp(2))
-        }
-        unlockRow(unlockCard, "Tap Stop Button", UnlockPrefs.MODE_BUTTON, true)
-        unlockRow(unlockCard, "Hold Stop Button", UnlockPrefs.MODE_HOLD, true)
-        unlockRow(unlockCard, "Triple Tap Screen", UnlockPrefs.MODE_TRIPLE, false)
+        page.addView(ui.sectionLabel(getString(R.string.section_unlock_method)))
+        val unlockCard = ui.card(padDp = 8)
+        unlockRow(unlockCard, R.string.unlock_tap_title, UnlockPrefs.MODE_BUTTON)
+        unlockRow(unlockCard, R.string.unlock_hold_title, UnlockPrefs.MODE_HOLD)
+        unlockRow(unlockCard, R.string.unlock_triple_title, UnlockPrefs.MODE_TRIPLE)
         page.addView(unlockCard)
 
-        page.addView(sectionLabel("ADDITIONAL UNLOCKS"))
-        val extraCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(cardBg, dp(18), border)
-            setPadding(dp(16), dp(2), dp(16), dp(2))
-        }
-        extraRow(extraCard, "Volume Up Key", UnlockPrefs.EXTRA_VOLUME_UP, true)
-        extraRow(extraCard, "Volume Down Key", UnlockPrefs.EXTRA_VOLUME_DOWN, true)
-        extraRow(extraCard, "Shake Device", UnlockPrefs.EXTRA_SHAKE, false)
+        page.addView(ui.sectionLabel(getString(R.string.section_additional_unlocks)))
+        val extraCard = ui.card(padDp = 8)
+        extraRow(extraCard, R.string.extra_volume_up_title, UnlockPrefs.EXTRA_VOLUME_UP)
+        extraRow(extraCard, R.string.extra_volume_down_title, UnlockPrefs.EXTRA_VOLUME_DOWN)
+        extraRow(extraCard, R.string.extra_shake_title, UnlockPrefs.EXTRA_SHAKE)
         page.addView(extraCard)
 
         extraNoteCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = rounded(warnBg, dp(12))
-            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = roundedDrawable(p.warnBg, dp(22))
+            setPadding(dp(16), dp(12), dp(16), dp(12))
             visibility = View.GONE
+            isClickable = true
+            isFocusable = true
             setOnClickListener { showAccessibilityDisclosure() }
         }
-        val warnIcon = TextView(this).apply {
+        extraNoteCard.addView(TextView(this).apply {
             text = "⚠️"
             textSize = 14f
             setPadding(0, 0, dp(10), 0)
-        }
-        extraNoteCard.addView(warnIcon)
+        })
         extraNoteText = TextView(this).apply {
             textSize = 13f
-            setTextColor(warnText)
+            setTextColor(p.warnText)
             setLineSpacing(dp(1).toFloat(), 1.15f)
         }
         extraNoteCard.addView(extraNoteText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val arrowIcon = TextView(this).apply {
+        extraNoteCard.addView(TextView(this).apply {
             text = "›"
             textSize = 18f
-            setTextColor(warnText)
-            setTypeface(null, Typeface.BOLD)
+            setTextColor(p.warnText)
+            typeface = fontBold()
             setPadding(dp(6), 0, 0, 0)
-        }
-        extraNoteCard.addView(arrowIcon)
+        })
         page.addView(extraNoteCard, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(8) })
+        ).apply { topMargin = dp(12) })
 
         rootScroll.addView(page, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT
         ))
         setContentView(rootScroll)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            rootScroll.setOnApplyWindowInsetsListener { _, insets ->
-                val sysBars = insets.getInsets(WindowInsets.Type.systemBars())
-                page.setPadding(dp(20), sysBars.top + dp(12), dp(20), sysBars.bottom + dp(24))
-                insets
-            }
-        }
-
-        configureSystemBars()
+        applyInsets(rootScroll, page)
+        applySystemBars(p)
     }
 
     override fun onResume() {
         super.onResume()
-        if (currentThemePref != -1 && currentThemePref != ThemePrefs.get(this)) {
+        if (currentThemePref != ThemePrefs.get(this) || currentLangPref != LangPrefs.get(this)) {
+            currentThemePref = ThemePrefs.get(this)
+            currentLangPref = LangPrefs.get(this)
+            LangPrefs.updateResources(this)
             recreate()
             return
         }
         refresh()
     }
 
-    private fun sectionLabel(label: String) = TextView(this).apply {
-        text = label
-        textSize = 12f
-        setTypeface(null, Typeface.BOLD)
-        setTextColor(muted)
-        letterSpacing = 0.06f
-        setPadding(dp(6), dp(16), 0, dp(8))
+    override fun onPause() {
+        pulse?.cancel()
+        super.onPause()
     }
 
-    private fun unlockRow(parent: LinearLayout, title: String, mode: Int, divider: Boolean) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            isClickable = true
-            isFocusable = true
-            minimumHeight = dp(52)
-            setPadding(0, dp(6), 0, dp(6))
-            setOnClickListener {
-                UnlockPrefs.setMode(this@MainActivity, mode)
-                renderUnlockMode()
-            }
-        }
-        row.addView(TextView(this).apply {
-            text = title
-            textSize = 15f
-            setTextColor(ink)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-
-        val radio = View(this)
+    private fun unlockRow(parent: LinearLayout, title: Int, mode: Int) {
+        val radio = ui.radio()
         unlockRadios[mode] = radio
-        row.addView(radio, LinearLayout.LayoutParams(dp(22), dp(22)).apply { leftMargin = dp(12) })
-
-        parent.addView(row, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
-        if (divider) {
-            parent.addView(View(this).apply { setBackgroundColor(border) },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1))
+        unlockRows[mode] = ui.row(parent, getString(title), null, radio, dp(22), dp(22), false, 20) {
+            UnlockPrefs.setMode(this, mode)
+            renderUnlockMode()
         }
     }
 
-    @SuppressLint("SetTextI18n")
+    private fun extraRow(parent: LinearLayout, title: Int, flag: Int) {
+        val toggle = ToggleView(this, p.accent, p.trackOff)
+        extraToggles[flag] = toggle
+        ui.row(parent, getString(title), null, toggle, dp(48), dp(28), false, 20) { toggleExtra(flag) }
+    }
+
     private fun renderUnlockMode() {
         val selected = UnlockPrefs.mode(this)
-        unlockRadios.forEach { (mode, view) ->
-            val on = mode == selected
-            val ring = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.TRANSPARENT)
-                setStroke(dp(2), if (on) accent else muted)
-            }
-            view.background = if (on) {
-                val dot = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
-                LayerDrawable(arrayOf(ring, dot)).apply { setLayerInset(1, dp(5), dp(5), dp(5), dp(5)) }
-            } else ring
-            view.contentDescription = getString(if (on) R.string.state_selected else R.string.state_not_selected)
-        }
+        unlockRadios.forEach { (mode, view) -> ui.renderRadio(view, mode == selected) }
+        unlockRows.forEach { (mode, row) -> ui.setRowSelected(row, mode == selected) }
 
         val extras = UnlockPrefs.extras(this)
-        extraChecks.forEach { (flag, box) ->
+        extraToggles.forEach { (flag, toggle) ->
             val on = (extras and flag) != 0
-            box.text = if (on) getString(R.string.check_on) else ""
-            box.background = GradientDrawable().apply {
-                cornerRadius = dp(6).toFloat()
-                if (on) setColor(accent) else { setColor(Color.TRANSPARENT); setStroke(dp(2), muted) }
-            }
-            box.contentDescription = getString(if (on) R.string.state_active else R.string.state_inactive)
+            toggle.setChecked(on, animate = renderedOnce)
+            toggle.contentDescription = getString(if (on) R.string.state_active else R.string.state_inactive)
         }
+        renderedOnce = true
 
         val needsAccess = VolumeKeyService.wantsVolumeKeys(this) && !VolumeKeyService.connected
         if (needsAccess) {
@@ -327,41 +253,6 @@ class MainActivity : Activity() {
             extraNoteCard.visibility = View.VISIBLE
         } else {
             extraNoteCard.visibility = View.GONE
-        }
-    }
-
-    private fun extraRow(parent: LinearLayout, title: String, flag: Int, divider: Boolean) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            isClickable = true
-            isFocusable = true
-            minimumHeight = dp(52)
-            setPadding(0, dp(6), 0, dp(6))
-            setOnClickListener { toggleExtra(flag) }
-        }
-        row.addView(TextView(this).apply {
-            text = title
-            textSize = 15f
-            setTextColor(ink)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-
-        val check = TextView(this).apply {
-            gravity = Gravity.CENTER
-            textSize = 13f
-            typeface = Typeface.create(null as String?, Typeface.BOLD)
-            setTextColor(Color.WHITE)
-        }
-        extraChecks[flag] = check
-        row.addView(check, LinearLayout.LayoutParams(dp(22), dp(22)).apply { leftMargin = dp(12) })
-
-        parent.addView(row, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
-        if (divider) {
-            parent.addView(View(this).apply { setBackgroundColor(border) },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1))
         }
     }
 
@@ -379,14 +270,12 @@ class MainActivity : Activity() {
         val turningOn = (current and flag) == 0
         UnlockPrefs.setExtras(this, current xor flag)
         val isVolume = flag == UnlockPrefs.EXTRA_VOLUME_UP || flag == UnlockPrefs.EXTRA_VOLUME_DOWN
-        if (turningOn && isVolume && !VolumeKeyService.connected) {
-            showAccessibilityDisclosure()
-        }
+        if (turningOn && isVolume && !VolumeKeyService.connected) showAccessibilityDisclosure()
         renderUnlockMode()
     }
 
     private fun showAccessibilityDisclosure() {
-        val theme = if (isDark) android.R.style.Theme_DeviceDefault_Dialog_Alert
+        val theme = if (p.isDark) android.R.style.Theme_DeviceDefault_Dialog_Alert
         else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
         AlertDialog.Builder(this, theme)
             .setTitle(getString(R.string.accessibility_disclosure_title))
@@ -399,87 +288,70 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        if (!::serviceButton.isInitialized) return
+        if (!::actionButton.isInitialized) return
         renderServiceState(LockService.running)
         renderUnlockMode()
     }
 
     private fun renderServiceState(active: Boolean) {
+        haloOuter.background = circleDrawable(p.accent.withAlpha(if (p.isDark) 28 else 22))
+        haloInner.background = circleDrawable(p.accent.withAlpha(if (p.isDark) 54 else 42))
+
         if (active) {
             serviceStatus.setText(R.string.service_active)
-            serviceStatus.setTextColor(ok)
-            statusDot.background = rounded(ok, dp(4))
-
-            serviceLabel.setText(R.string.service_stop)
-            serviceButton.contentDescription = getString(R.string.service_stop)
-            serviceButton.background = rounded(red, dp(56))
-            serviceButton.setPadding(dp(42), dp(42), dp(42), dp(42))
-            serviceButton.setImageDrawable(GradientDrawable().apply {
-                setColor(Color.WHITE)
-                cornerRadius = dp(6).toFloat()
-                setSize(dp(28), dp(28))
-            })
+            serviceStatus.setTextColor(p.ok)
+            statusPill.background = null
+            statusDot.background = circleDrawable(p.ok)
+            actionButton.setText(R.string.service_stop)
+            ui.stylePillButton(actionButton, p.danger)
         } else {
             serviceStatus.setText(R.string.service_ready)
-            serviceStatus.setTextColor(link)
-            statusDot.background = rounded(link, dp(4))
+            serviceStatus.setTextColor(p.link)
+            statusPill.background = null
+            statusDot.background = circleDrawable(p.link)
+            actionButton.setText(R.string.service_start)
+            ui.stylePillButton(actionButton, p.accent)
+        }
+        setPulse(active)
+    }
 
-            serviceLabel.setText(R.string.service_start)
-            serviceButton.contentDescription = getString(R.string.service_start)
-            serviceButton.background = rounded(accent, dp(56))
-            serviceButton.setPadding(dp(30), dp(30), dp(30), dp(30))
-            serviceButton.setImageResource(R.drawable.ic_touch_lock)
+    private fun setPulse(on: Boolean) {
+        pulse?.cancel()
+        pulse = null
+        haloOuter.scaleX = 1f
+        haloOuter.scaleY = 1f
+        if (!on || !ValueAnimator.areAnimatorsEnabled()) return
+        pulse = ObjectAnimator.ofPropertyValuesHolder(
+            haloOuter,
+            PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 0.86f),
+            PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 0.86f)
+        ).apply {
+            duration = 1500
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            start()
         }
     }
 
     private fun toggleService() {
         if (LockService.running) {
-            val stopping = stopService(Intent(this, LockService::class.java))
-            if (stopping) renderServiceState(false) else refresh()
+            stopService(Intent(this, LockService::class.java))
+            renderServiceState(false)
             return
         }
         if (!Settings.canDrawOverlays(this)) {
-            startActivity(Intent(this, SettingsActivity::class.java))
-            return
-        }
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, R.string.toast_need_overlay, Toast.LENGTH_LONG).show()
             startActivity(Intent(this, SettingsActivity::class.java))
             return
         }
         try {
             startForegroundService(Intent(this, LockService::class.java).setAction(LockService.ACTION_START))
-            refresh()
+            renderServiceState(true)
             moveTaskToBack(true)
         } catch (_: Exception) {
             serviceStatus.setText(R.string.service_start_error)
-            serviceStatus.setTextColor(red)
+            serviceStatus.setTextColor(p.danger)
         }
     }
-
-    @Suppress("DEPRECATION")
-    private fun configureSystemBars() {
-        val light = !isDark
-        if (Build.VERSION.SDK_INT >= 30) {
-            val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(if (light) mask else 0, mask)
-            if (Build.VERSION.SDK_INT < 35) {
-                window.statusBarColor = pageBg
-                window.navigationBarColor = pageBg
-            }
-        } else {
-            window.statusBarColor = pageBg
-            window.navigationBarColor = pageBg
-            val flags = if (light) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
-            window.decorView.systemUiVisibility = flags
-        }
-    }
-
-    private fun rounded(color: Int, radius: Int, strokeColor: Int? = null) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = radius.toFloat()
-        if (strokeColor != null) setStroke(dp(1), strokeColor)
-    }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

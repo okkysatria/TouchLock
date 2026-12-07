@@ -2,7 +2,7 @@
 
 [![Download Touch Lock](https://img.shields.io/badge/Download-Touch%20Lock-2ea44f?style=for-the-badge&logo=android)](https://github.com/okkysatria/TouchLock/releases/latest/download/TouchLock.apk)
 
-Touch Lock is a lightweight native Android application that temporarily locks touchscreen input using a full-screen transparent overlay while keeping apps, maps, and video playback fully visible. It provides a draggable floating button, multiple unlock mechanisms (tap, hold, triple tap, hardware volume keys, and device shake), persistent notification controls, and integrated theme settings. User configurations are saved locally via `SharedPreferences`.
+Touch Lock is a lightweight native Android application that temporarily locks touchscreen input using a full-screen transparent overlay while keeping apps, maps, and video playback fully visible. It provides a draggable floating button, multiple unlock mechanisms (tap, hold, triple tap, hardware volume keys, and device shake), persistent notification controls, multilingual support, and integrated theme settings. User configurations are saved locally via `SharedPreferences`.
 
 ## Screenshots
 
@@ -21,8 +21,8 @@ Touch Lock is a lightweight native Android application that temporarily locks to
 
 ### Unlock methods
 
-- **Tap Stop Button**: Instant one-tap unlocking.
-- **Hold Stop Button**: Requires holding the button for 1.2 seconds to prevent accidental dismissal.
+- **Tap Floating Button**: Instant one-tap unlocking.
+- **Hold Floating Button**: Requires holding the button for 1 second to prevent accidental dismissal.
 - **Triple Tap Screen**: Tap anywhere on the screen three times within 1 second to unlock.
 - **Physical Volume Keys**: Use Volume Up or Volume Down keys as hardware triggers to unlock.
 - **Shake Device**: Shake the phone three times (accelerometer-based) to unlock.
@@ -30,7 +30,9 @@ Touch Lock is a lightweight native Android application that temporarily locks to
 ### Settings and appearance
 
 - Dedicated settings screen accessible via the header gear icon.
-- Full theme support: **System Default**, **Light Mode**, and **Dark Mode** with high-contrast Material Slate styling.
+- **Multilingual Support**: Switch seamlessly between **Bahasa Indonesia** (default) and **English**.
+- **Theme Selection**: Choose between **System**, **Light**, and **Dark** modes with modern Royal Blue and Slate styling.
+- **Clean UI**: Streamlined interface without cluttered subtitle text underneath menus.
 - Real-time status indicators for system permissions (`SYSTEM_ALERT_WINDOW` and `POST_NOTIFICATIONS`).
 
 ### Privacy and accessibility
@@ -42,9 +44,11 @@ Touch Lock is a lightweight native Android application that temporarily locks to
 ## Architecture and system behavior
 
 - **MainActivity**: Clean, focused interface for toggling the service and configuring primary and secondary unlock methods.
-- **SettingsActivity**: Standalone settings screen for theme selection and permission management.
+- **SettingsActivity**: Standalone settings screen for theme, language, and permission management.
 - **LockService**: A foreground service declared as `specialUse` (compliant with Android 14 and Android 15 foreground service policies). Manages the floating control pill and full-screen transparent touch blocker.
 - **VolumeKeyService**: An `AccessibilityService` that filters hardware key events (`FLAG_REQUEST_FILTER_KEY_EVENTS`). Key filtering is active only while the screen is locked and shuts down immediately when unlocked.
+- **LangPrefs & ThemePrefs**: Persistent preferences for app language and theme configuration.
+- **Palette & UiKit**: Centralized color palette tokens and programmatic UI builders.
 
 ## Project structure
 
@@ -52,10 +56,14 @@ Touch Lock is a lightweight native Android application that temporarily locks to
 app/src/main/
 ├── AndroidManifest.xml
 ├── java/com/example/touchlock/
+│   ├── LangPrefs.kt               Dynamic locale switcher (Bahasa Indonesia & English)
 │   ├── LockService.kt             Foreground service, touch blocker overlay, and floating pill control
 │   ├── MainActivity.kt            Main entry point, service controls, and unlock preferences
-│   ├── SettingsActivity.kt        Dedicated settings screen for theme and permissions
+│   ├── Palette.kt                 Color palette tokens (Royal Blue, Slate Light & Dark)
+│   ├── Prefs.kt                   Shared preferences manager for unlock modes and floating button positions
+│   ├── SettingsActivity.kt        Dedicated settings screen for theme, language, and permissions
 │   ├── ThemePrefs.kt              Persistent theme preferences (System, Light, Dark)
+│   ├── Ui.kt                      Programmatic UI Kit, system bars, insets, and custom ToggleView
 │   └── VolumeKeyService.kt        Accessibility service for volume and back key filtering
 └── res/
     ├── drawable/
@@ -66,12 +74,12 @@ app/src/main/
     │   └── ic_launcher.xml        Adaptive launcher icon
     ├── values/
     │   ├── colors.xml             Core brand color palette
-    │   └── strings.xml            Localization and UI strings
+    │   └── strings.xml            English UI strings and localization
+    ├── values-in/
+    │   └── strings.xml            Indonesian UI strings and localization
     └── xml/
         └── accessibility_service.xml Accessibility service configuration metadata
 ```
-
-The Android manifest, icons, and configuration XML are located under `app/src/main/res`. Unit and instrumentation tests reside under `app/src/test` and `app/src/androidTest`.
 
 ## Technology and requirements
 
